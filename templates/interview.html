@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI Mock Interview Simulator room.">
+    <title>Interview Room | IntervAI</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .video-box {
+            position: relative;
+            background-color: #000000;
+            border-radius: 16px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            border: 2px solid var(--border-color);
+        }
+        #video-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .timer-badge {
+            font-size: 1.15rem;
+            letter-spacing: 0.05em;
+            background-color: rgba(168, 85, 247, 0.15);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body class="bg-dark text-light min-vh-100 d-flex flex-column">
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary py-3">
+        <div class="container-fluid px-4">
+            <span class="navbar-brand fw-extrabold d-flex align-items-center gap-2">
+                <i class="bi bi-cpu text-accent"></i>
+                <span class="gradient-text">IntervAI Room</span>
+            </span>
+            <div class="d-flex align-items-center gap-3">
+                <div class="badge timer-badge px-3 py-2 rounded-pill font-monospace" id="interview-timer">
+                    Time remaining: --:--
+                </div>
+                <button class="btn btn-outline-danger px-4 rounded-pill small" onclick="confirmExit()">
+                    <i class="bi bi-box-arrow-left me-1"></i>Exit Session
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Content Layout -->
+    <main class="container-fluid py-5 px-4 my-auto">
+        <div class="row g-4">
+            <!-- Left Side Panel (Webcam & Hardware checks) -->
+            <div class="col-lg-5 col-xl-4">
+                <div class="card bg-secondary-subtle border-secondary p-4 rounded-4 shadow-lg mb-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-camera-video text-accent me-2"></i>Webcam Stream</h5>
+                    <div class="video-box mb-3 shadow">
+                        <video id="video-preview" autoplay playsinline muted></video>
+                    </div>
+                    <div class="d-flex flex-column gap-2 small text-secondary">
+                        <div id="camera-status"><i class="bi bi-camera-video-off text-warning me-2"></i>Initializing camera...</div>
+                        <div id="mic-status"><i class="bi bi-mic-mute text-warning me-2"></i>Initializing microphone...</div>
+                    </div>
+                </div>
+
+                <div class="card bg-secondary-subtle border-secondary p-4 rounded-4">
+                    <h5 class="fw-bold mb-3 text-accent"><i class="bi bi-info-circle me-2"></i>Instructions</h5>
+                    <ul class="small text-secondary ps-3 mb-0">
+                        <li class="mb-2">Ensure your webcam is centered and your face is fully visible.</li>
+                        <li class="mb-2">Speak clearly into your microphone when answering.</li>
+                        <li class="mb-2">Read the question on the right and type your response in the textbox.</li>
+                        <li>Do not close or reload this window; doing so will invalidate the session.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Right Side Panel (Interaction Panel) -->
+            <div class="col-lg-7 col-xl-8">
+                <!-- Welcome & Instructions Card (Active before start) -->
+                <div class="card bg-secondary-subtle border-secondary p-4 p-md-5 rounded-4 shadow-lg h-100 d-flex flex-column justify-content-center text-center" id="instructions-card">
+                    <div class="mb-4">
+                        <i class="bi bi-journal-text text-accent" style="font-size: 4rem;"></i>
+                    </div>
+                    <h2 class="fw-bold gradient-text mb-3">Ready to Begin?</h2>
+                    <p class="text-secondary max-width-md mx-auto mb-4">
+                        This is a simulated interview session for the <strong class="text-light">{{ interview.interview_type }}</strong> track. You have <strong class="text-light">{{ interview.duration }} minutes</strong> to complete all questions. Your webcam preview will run locally on the screen.
+                    </p>
+                    <div class="mb-5 text-start max-width-md mx-auto bg-dark p-4 rounded-3 border border-secondary">
+                        <h6 class="fw-bold text-accent mb-2"><i class="bi bi-shield-check me-2"></i>Permissions Verification</h6>
+                        <p class="small text-secondary mb-0">Please grant the browser camera and microphone permissions when prompted to enable the mock environment.</p>
+                    </div>
+                    <button class="btn btn-primary btn-lg px-5 py-3 rounded-pill fw-semibold shadow-lg mx-auto" onclick="startInterview()">
+                        <i class="bi bi-play-fill me-1"></i>Start Mock Session
+                    </button>
+                </div>
+
+                <!-- Questions Card (Active after start) -->
+                <div class="card bg-secondary-subtle border-secondary p-4 p-md-5 rounded-4 shadow-lg h-100 d-flex flex-column justify-content-between d-none" id="question-card">
+                    <div>
+                        <!-- Question Progress Indicator -->
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <span class="badge bg-secondary-subtle text-accent border border-accent-subtle rounded-pill px-3 py-2 font-monospace" id="question-indicator">
+                                Question 1 of X
+                            </span>
+                            <span class="text-secondary small font-monospace"><i class="bi bi-clock-history me-1"></i>Total time: {{ interview.duration }} Mins</span>
+                        </div>
+
+                        <!-- Question Text -->
+                        <h3 class="fw-bold text-light mb-4" id="question-text">
+                            Loading question...
+                        </h3>
+
+                        <!-- Candidate Textarea Answer Input -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label for="answer-input" class="form-label text-secondary small fw-semibold mb-0">Your Detailed Response</label>
+                                <button type="button" id="btn-voice-input" class="btn btn-sm btn-success rounded-pill px-3">
+                                    <i class="bi bi-mic-fill me-1"></i>Start Voice Typing
+                                </button>
+                            </div>
+                            <textarea class="form-control bg-dark border-secondary text-light rounded-3 p-4" id="answer-input" rows="7" placeholder="Type your answer here..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Controls -->
+                    <div class="d-flex justify-content-between border-top border-secondary pt-4 mt-4">
+                        <button class="btn btn-secondary rounded-pill px-4 py-2.5 fw-semibold" id="btn-prev" onclick="navigatePrevious()">
+                            <i class="bi bi-arrow-left me-2"></i>Previous
+                        </button>
+                        <button class="btn btn-primary rounded-pill px-5 py-2.5 fw-semibold" id="btn-next" onclick="navigateNext()">
+                            Next<i class="bi bi-arrow-right ms-2" id="next-icon"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-top border-secondary py-4 mt-auto">
+        <div class="container text-center text-secondary">
+            <p class="mb-0">&copy; 2026 IntervAI. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap Bundle with Popper JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Interview Logic scripts -->
+    <script>
+        // Loaded dynamic mock questions
+        const questions = [
+            {% for q in questions %}
+                {{ q | tojson }}{% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+        
+        const answers = Array(questions.length).fill("");
+        let currentIndex = 0;
+        let timerInterval;
+        let timeRemaining = {{ interview.duration * 60 }}; // duration in seconds
+        let mediaStream = null;
+
+        // Auto initialize hardware permission checks on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeHardware();
+            
+            const btnVoice = document.getElementById('btn-voice-input');
+            if (btnVoice) {
+                btnVoice.addEventListener('click', toggleVoiceInput);
+            }
+        });
+
+        async function initializeHardware() {
+            try {
+                // Request camera and microphone access
+                mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                const videoElement = document.getElementById('video-preview');
+                if (videoElement) {
+                    videoElement.srcObject = mediaStream;
+                }
+                document.getElementById('camera-status').innerHTML = '<i class="bi bi-camera-video-fill text-success me-2"></i>Webcam Preview Running';
+                document.getElementById('mic-status').innerHTML = '<i class="bi bi-mic-fill text-success me-2"></i>Microphone Active';
+            } catch (err) {
+                console.error("Hardware access error:", err);
+                document.getElementById('camera-status').innerHTML = '<i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Camera Blocked / Not Found';
+                document.getElementById('mic-status').innerHTML = '<i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Microphone Blocked / Not Found';
+            }
+        }
+
+        function startInterview() {
+            // Hide instructions, show questions panel
+            document.getElementById('instructions-card').classList.add('d-none');
+            document.getElementById('question-card').classList.remove('d-none');
+
+            // Load initial question
+            loadQuestion(0);
+
+            // Start countdown timer
+            startTimer();
+        }
+
+        function loadQuestion(index) {
+            // Stop voice recording if active during question switch
+            if (isRecording && recognition) {
+                recognition.stop();
+            }
+            currentIndex = index;
+            document.getElementById('question-text').textContent = questions[index];
+            document.getElementById('answer-input').value = answers[index];
+
+            // Progress badge
+            document.getElementById('question-indicator').textContent = `Question ${index + 1} of ${questions.length}`;
+
+            // Buttons state
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+            const nextIcon = document.getElementById('next-icon');
+
+            if (index === 0) {
+                btnPrev.disabled = true;
+                btnPrev.classList.add('opacity-50');
+            } else {
+                btnPrev.disabled = false;
+                btnPrev.classList.remove('opacity-50');
+            }
+
+            if (index === questions.length - 1) {
+                btnNext.innerHTML = 'Finish Interview<i class="bi bi-check2-circle ms-2"></i>';
+            } else {
+                btnNext.innerHTML = 'Next<i class="bi bi-arrow-right ms-2"></i>';
+            }
+        }
+
+        function saveCurrentAnswer() {
+            const val = document.getElementById('answer-input').value;
+            answers[currentIndex] = val;
+        }
+
+        function navigatePrevious() {
+            if (currentIndex > 0) {
+                saveCurrentAnswer();
+                loadQuestion(currentIndex - 1);
+            }
+        }
+
+        function navigateNext() {
+            saveCurrentAnswer();
+            if (currentIndex < questions.length - 1) {
+                loadQuestion(currentIndex + 1);
+            } else {
+                // Last question next click completes interview
+                if (confirm("Are you sure you want to finish and submit your interview?")) {
+                    submitInterview();
+                }
+            }
+        }
+
+        // Timer controller
+        function startTimer() {
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateTimerDisplay();
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    alert("Time limit reached! Submitting answers automatically.");
+                    submitInterview();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeRemaining / 60);
+            const secs = timeRemaining % 60;
+            const timerLabel = document.getElementById('interview-timer');
+            if (timerLabel) {
+                timerLabel.textContent = `Time remaining: ${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // Post responses to Flask SQLite database
+        async function submitInterview() {
+            // Stop voice recording if active during submission
+            if (isRecording && recognition) {
+                recognition.stop();
+            }
+
+            // Save final question response
+            saveCurrentAnswer();
+            
+            clearInterval(timerInterval);
+            
+            // Build payload format
+            const payload = {
+                answers: questions.map((q, idx) => ({
+                    question: q,
+                    answer: answers[idx]
+                }))
+            };
+
+            try {
+                const response = await fetch(`/interview/{{ interview.id }}/submit`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    // Turn off webcam stream
+                    if (mediaStream) {
+                        mediaStream.getTracks().forEach(track => track.stop());
+                    }
+                    // Redirect back to dashboard (success banner will be flashed by backend)
+                    window.location.href = "{{ url_for('candidate_dashboard') }}";
+                } else {
+                    alert("Error submitting responses: " + result.error);
+                }
+            } catch (err) {
+                console.error("Submit error:", err);
+                alert("An error occurred during submission. Please try again.");
+            }
+        }
+
+        function confirmExit() {
+            if (isRecording && recognition) {
+                recognition.stop();
+            }
+            if (confirm("Exit session? Unsaved progress will be lost.")) {
+                if (mediaStream) {
+                    mediaStream.getTracks().forEach(track => track.stop());
+                }
+                window.location.href = "{{ url_for('candidate_dashboard') }}";
+            }
+        }
+
+        // Web Speech API - Voice Typing logic
+        let recognition = null;
+        let isRecording = false;
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.warn("Web Speech API is not supported in this browser.");
+                const btnVoice = document.getElementById('btn-voice-input');
+                if (btnVoice) {
+                    btnVoice.disabled = true;
+                    btnVoice.classList.add('opacity-50');
+                    btnVoice.innerHTML = '<i class="bi bi-mic-mute-fill me-1"></i>Voice Typing Unsupported';
+                }
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isRecording = true;
+                const btnVoice = document.getElementById('btn-voice-input');
+                btnVoice.innerHTML = '<i class="bi bi-stop-circle-fill text-danger me-1"></i>Stop Voice Typing';
+                btnVoice.classList.remove('btn-success');
+                btnVoice.classList.add('btn-danger');
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                const btnVoice = document.getElementById('btn-voice-input');
+                if (btnVoice) {
+                    btnVoice.innerHTML = '<i class="bi bi-mic-fill me-1"></i>Start Voice Typing';
+                    btnVoice.classList.remove('btn-danger');
+                    btnVoice.classList.add('btn-success');
+                }
+            };
+
+            recognition.onresult = (event) => {
+                let finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    }
+                }
+                
+                if (finalTranscript) {
+                    const textarea = document.getElementById('answer-input');
+                    const spacing = textarea.value.trim() ? ' ' : '';
+                    textarea.value += spacing + finalTranscript;
+                    saveCurrentAnswer(); // save current updated value back to JS answers array
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Speech Recognition Error:", event.error);
+                if (event.error === 'not-allowed') {
+                    alert("Microphone permission was denied. Please allow microphone access in your browser settings to use voice typing.");
+                }
+            };
+        }
+
+        function toggleVoiceInput() {
+            if (!recognition) {
+                initSpeechRecognition();
+            }
+
+            if (!recognition) return;
+
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+    </script>
+</body>
+</html>

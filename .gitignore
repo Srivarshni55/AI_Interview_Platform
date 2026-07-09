@@ -1,0 +1,12 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Database
+instance/
+
+# Uploaded resumes/files
+uploads/resumes/
+
+# Environment files
+.env

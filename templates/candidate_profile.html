@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Candidate Profile Editor - IntervAI Mock Interview Room.">
+    <title>Candidate Profile | IntervAI</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-dark text-light min-vh-100 d-flex flex-column">
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary py-3">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-extrabold d-flex align-items-center gap-2" href="{{ url_for('index') }}" id="nav-logo">
+                <i class="bi bi-cpu text-accent"></i>
+                <span class="gradient-text">IntervAI</span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge badge-role badge-candidate"><i class="bi bi-person me-1"></i>{{ user.role }}</span>
+                <a class="btn btn-outline-light px-4 rounded-pill d-none d-lg-inline-block" href="{{ url_for('logout') }}" id="nav-logout">Log Out</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Layout Container -->
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar flex-shrink-0 d-none d-md-flex flex-column justify-content-between">
+            <div class="w-100">
+                <!-- User Quick Summary Card -->
+                <div class="card bg-dark border-secondary p-3 rounded-4 mb-4 text-center">
+                    <div class="avatar-placeholder">
+                        {{ user.full_name[0] | upper if user.full_name else 'U' }}
+                    </div>
+                    <h6 class="fw-bold mb-1">{{ user.full_name }}</h6>
+                    <span class="text-secondary small d-block mb-2">{{ user.email }}</span>
+                    {% if user.resume %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small px-2 py-1">
+                            <i class="bi bi-file-earmark-check me-1"></i>Resume Uploaded
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill small px-2 py-1">
+                            <i class="bi bi-file-earmark-x me-1"></i>No Resume
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Navigation List -->
+                <nav class="sidebar-nav">
+                    <a href="{{ url_for('candidate_dashboard') }}" class="sidebar-nav-link">
+                        <i class="bi bi-columns-gap"></i> Dashboard
+                    </a>
+                    <a href="{{ url_for('candidate_profile') }}" class="sidebar-nav-link active">
+                        <i class="bi bi-person-bounding-box"></i> My Profile
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Bottom Action -->
+            <div class="w-100 pt-3 border-top border-secondary">
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger w-100 rounded-pill py-2.5">
+                    <i class="bi bi-box-arrow-left me-2"></i>Log Out
+                </a>
+            </div>
+        </aside>
+
+        <!-- Content Panel -->
+        <main class="content-panel">
+            <!-- Flash Message Banner -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 border-0 mb-4 shadow" role="alert">
+                            <i class="bi {% if category == 'danger' %}bi-exclamation-triangle{% elif category == 'success' %}bi-check-circle{% else %}bi-info-circle{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="row align-items-center mb-5">
+                <div class="col">
+                    <h1 class="fw-extrabold gradient-text mb-1">My Profile</h1>
+                    <p class="text-secondary mb-0">Update your background details. This information helps curate mock questions.</p>
+                </div>
+            </div>
+
+            <!-- Profile Details Editor Form -->
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card bg-secondary-subtle border-secondary p-4 p-md-5 rounded-4 shadow-lg">
+                        <h4 class="fw-bold mb-4"><i class="bi bi-person-gear text-accent me-2"></i>Personal Particulars</h4>
+                        
+                        <form id="profile-edit-form" method="POST" action="{{ url_for('candidate_profile') }}">
+                            <!-- Email (Read-Only) -->
+                            <div class="mb-3">
+                                <label for="email" class="form-label text-secondary small fw-semibold">Email Address (Read-Only)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" class="form-control bg-dark border-secondary text-secondary" id="email" value="{{ user.email }}" readonly>
+                                </div>
+                            </div>
+
+                            <!-- Full Name -->
+                            <div class="mb-3">
+                                <label for="full_name" class="form-label text-light small fw-semibold">Full Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control bg-dark border-secondary text-light" id="full_name" name="full_name" value="{{ user.full_name or '' }}" required>
+                                </div>
+                            </div>
+
+                            <!-- Phone Number -->
+                            <div class="mb-3">
+                                <label for="phone_number" class="form-label text-light small fw-semibold">Phone Number</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-telephone"></i></span>
+                                    <input type="tel" class="form-control bg-dark border-secondary text-light" id="phone_number" name="phone_number" value="{{ user.phone_number or '' }}" placeholder="+1 (555) 000-0000">
+                                </div>
+                            </div>
+
+                            <!-- Skills -->
+                            <div class="mb-3">
+                                <label for="skills" class="form-label text-light small fw-semibold">Professional Skills</label>
+                                <textarea class="form-control bg-dark border-secondary text-light" id="skills" name="skills" rows="3" placeholder="e.g., Python, Flask, HTML/CSS, SQLite, Machine Learning">{{ user.skills or '' }}</textarea>
+                                <small class="text-secondary">Enter skills separated by commas.</small>
+                            </div>
+
+                            <!-- Education -->
+                            <div class="mb-3">
+                                <label for="education" class="form-label text-light small fw-semibold">Education Background</label>
+                                <textarea class="form-control bg-dark border-secondary text-light" id="education" name="education" rows="3" placeholder="e.g., B.S. in Computer Science - State University (2024)">{{ user.education or '' }}</textarea>
+                            </div>
+
+                            <!-- Experience -->
+                            <div class="mb-4">
+                                <label for="experience" class="form-label text-light small fw-semibold">Professional Experience</label>
+                                <textarea class="form-control bg-dark border-secondary text-light" id="experience" name="experience" rows="4" placeholder="e.g., Junior Web Developer at Tech Solutions (2024-Present)&#10;- Maintained database query systems.&#10;- Created Flask APIs.">{{ user.experience or '' }}</textarea>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <button type="submit" class="btn btn-accent px-5 py-3 rounded-pill fw-semibold shadow-lg">
+                                <i class="bi bi-save me-2"></i>Save Profile Changes
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right Side Info Card -->
+                <div class="col-lg-4 mt-4 mt-lg-0">
+                    <div class="card bg-secondary-subtle border-secondary p-4 rounded-4">
+                        <h5 class="fw-bold mb-3 text-accent"><i class="bi bi-lightbulb me-2"></i>Why Complete Your Profile?</h5>
+                        <p class="text-secondary small mb-3">Our platform generates personalized mock interview sessions. The details you enter here will directly affect:</p>
+                        <ul class="text-secondary small ps-3 mb-0">
+                            <li class="mb-2"><strong>Targeted Questions</strong>: The system evaluates your listed skills to compile code assessment topics.</li>
+                            <li class="mb-2"><strong>Complexity Alignment</strong>: Your listed experience levels determine behavioral mock difficulty.</li>
+                            <li><strong>HR Review</strong>: Recruiter interfaces show candidate statistics alongside profile summaries.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Mobile Navigation Bar -->
+    <nav class="navbar fixed-bottom navbar-dark bg-dark border-top border-secondary d-md-none py-2">
+        <div class="container justify-content-around">
+            <a href="{{ url_for('candidate_dashboard') }}" class="text-secondary text-center text-decoration-none">
+                <i class="bi bi-columns-gap fs-4 d-block"></i>
+                <span class="small" style="font-size: 0.75rem;">Dashboard</span>
+            </a>
+            <a href="{{ url_for('candidate_profile') }}" class="text-accent text-center text-decoration-none">
+                <i class="bi bi-person-bounding-box fs-4 d-block"></i>
+                <span class="small" style="font-size: 0.75rem;">Profile</span>
+            </a>
+            <a href="{{ url_for('logout') }}" class="text-danger text-center text-decoration-none">
+                <i class="bi bi-box-arrow-left fs-4 d-block"></i>
+                <span class="small" style="font-size: 0.75rem;">Log Out</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Bootstrap Bundle with Popper JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

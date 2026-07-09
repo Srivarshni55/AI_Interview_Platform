@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Candidate Dashboard - IntervAI Mock Interview Room.">
+    <title>Candidate Dashboard | IntervAI</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-dark text-light min-vh-100 d-flex flex-column">
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary py-3">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-extrabold d-flex align-items-center gap-2" href="{{ url_for('index') }}" id="nav-logo">
+                <i class="bi bi-cpu text-accent"></i>
+                <span class="gradient-text">IntervAI</span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge badge-role badge-candidate"><i class="bi bi-person me-1"></i>{{ user.role }}</span>
+                <a class="btn btn-outline-light px-4 rounded-pill d-none d-lg-inline-block" href="{{ url_for('logout') }}" id="nav-logout">Log Out</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Layout Container -->
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar flex-shrink-0 d-none d-md-flex flex-column justify-content-between">
+            <div class="w-100">
+                <!-- User Quick Summary Card -->
+                <div class="card bg-dark border-secondary p-3 rounded-4 mb-4 text-center">
+                    <div class="avatar-placeholder">
+                        {{ user.full_name[0] | upper if user.full_name else 'U' }}
+                    </div>
+                    <h6 class="fw-bold mb-1">{{ user.full_name }}</h6>
+                    <span class="text-secondary small d-block mb-2">{{ user.email }}</span>
+                    {% if user.resume %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill small px-2 py-1">
+                            <i class="bi bi-file-earmark-check me-1"></i>Resume Uploaded
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill small px-2 py-1">
+                            <i class="bi bi-file-earmark-x me-1"></i>No Resume
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Navigation List -->
+                <nav class="sidebar-nav">
+                    <a href="{{ url_for('candidate_dashboard') }}" class="sidebar-nav-link active">
+                        <i class="bi bi-columns-gap"></i> Dashboard
+                    </a>
+                    <a href="{{ url_for('candidate_profile') }}" class="sidebar-nav-link">
+                        <i class="bi bi-person-bounding-box"></i> My Profile
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Bottom Action -->
+            <div class="w-100 pt-3 border-top border-secondary">
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger w-100 rounded-pill py-2.5">
+                    <i class="bi bi-box-arrow-left me-2"></i>Log Out
+                </a>
+            </div>
+        </aside>
+
+        <!-- Content Panel -->
+        <main class="content-panel">
+            <!-- Flash Message Banner -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 border-0 mb-4 shadow" role="alert">
+                            <i class="bi {% if category == 'danger' %}bi-exclamation-triangle{% elif category == 'success' %}bi-check-circle{% else %}bi-info-circle{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="row align-items-center mb-5">
+                <div class="col">
+                    <h1 class="fw-extrabold gradient-text mb-1">Candidate Room</h1>
+                    <p class="text-secondary mb-0">Track your interview preparation milestones and upload resume profiles.</p>
+                </div>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="row g-4 mb-5">
+                <div class="col-md-4">
+                    <div class="card bg-secondary-subtle border-secondary p-4 rounded-4 stat-card transition-card">
+                        <div class="text-secondary small fw-semibold uppercase mb-1">Mock Sessions</div>
+                        <h2 class="fw-bold mb-0">4</h2>
+                        <div class="text-accent small mt-2"><i class="bi bi-calendar-check me-1"></i>Last taken 2 days ago</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-secondary-subtle border-secondary p-4 rounded-4 stat-card transition-card">
+                        <div class="text-secondary small fw-semibold uppercase mb-1">Average Evaluation Rating</div>
+                        <h2 class="fw-bold mb-0">82%</h2>
+                        <div class="text-accent small mt-2"><i class="bi bi-arrow-up-right me-1"></i>+4% since first attempt</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-secondary-subtle border-secondary p-4 rounded-4 stat-card transition-card">
+                        <div class="text-secondary small fw-semibold uppercase mb-1">Communication Pacing</div>
+                        <h2 class="fw-bold text-success mb-0">Good</h2>
+                        <div class="text-secondary small mt-2">Pacing averaged at 135 words/min</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Interviews Section -->
+            <div class="card bg-secondary-subtle border-secondary p-4 rounded-4 mb-5 animate-fade-in">
+                <h4 class="fw-bold mb-4"><i class="bi bi-calendar2-week text-accent me-2"></i>Upcoming Scheduled Interviews</h4>
+                
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover mb-0">
+                        <thead>
+                            <tr class="border-secondary">
+                                <th scope="col" class="text-secondary font-monospace small">DATE & TIME</th>
+                                <th scope="col" class="text-secondary font-monospace small">INTERVIEW TYPE</th>
+                                <th scope="col" class="text-secondary font-monospace small">DURATION</th>
+                                <th scope="col" class="text-secondary font-monospace small">MEETING LINK</th>
+                                <th scope="col" class="text-secondary font-monospace small">STATUS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if interviews %}
+                                {% for interview in interviews %}
+                                    <tr class="border-secondary align-middle">
+                                        <td>
+                                            <i class="bi bi-calendar3 text-accent me-1"></i>{{ interview.interview_date }}<br>
+                                            <i class="bi bi-clock text-accent me-1"></i>{{ interview.interview_time }}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary-subtle text-light border border-secondary rounded-pill">
+                                                {{ interview.interview_type }}
+                                            </span>
+                                        </td>
+                                        <td>{{ interview.duration }} Mins</td>
+                                        <td>
+                                            {% if interview.status == 'Scheduled' %}
+                                                <a href="{{ url_for('candidate_interview', id=interview.id) }}" class="btn btn-sm btn-primary rounded-pill px-3">
+                                                    <i class="bi bi-camera-video-fill me-1"></i>Join Session
+                                                </a>
+                                            {% else %}
+                                                <span class="text-secondary small">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                             {% if interview.status == 'Scheduled' %}
+                                                 <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill">Scheduled</span>
+                                             {% elif interview.status == 'Completed' %}
+                                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill mb-1">Completed</span>
+                                                 <div class="small mt-1">
+                                                     <span class="text-secondary d-block font-monospace mb-1" style="font-size: 0.75rem;">Tech: {{ interview.score_technical }} | Comm: {{ interview.score_communication }} | Problem: {{ interview.score_problem_solving }}</span>
+                                                     <span class="text-light fw-bold font-monospace small">Overall: {{ interview.score_overall }}/100</span>
+                                                     <span class="badge {% if interview.recommendation == 'Selected' %}bg-success text-white{% elif interview.recommendation == 'On Hold' %}bg-warning text-dark{% else %}bg-danger text-white{% endif %} ms-1 rounded-pill" style="font-size: 0.7rem;">{{ interview.recommendation }}</span>
+                                                 </div>
+                                             {% else %}
+                                                 <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">Cancelled</span>
+                                             {% endif %}
+                                         </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-secondary">No upcoming interviews scheduled yet.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Functional Panels -->
+            <div class="row g-4">
+                <!-- Left Column: Resume Upload Section -->
+                <div class="col-lg-6">
+                    <div class="card bg-secondary-subtle border-secondary p-4 rounded-4 mb-4">
+                        <h4 class="fw-bold mb-3"><i class="bi bi-file-earmark-pdf text-accent me-2"></i>Resume Management</h4>
+                        
+                        <!-- Resume Status Card -->
+                        <div class="mb-4">
+                            {% if user.resume %}
+                                <div class="p-3 rounded-3 bg-dark border border-success-subtle mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-2"></i>Active Resume PDF</span>
+                                        <a href="{{ url_for('download_resume') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                            <i class="bi bi-download me-1"></i>Download
+                                        </a>
+                                    </div>
+                                    <small class="text-secondary d-block mt-2">Filename: <code class="text-accent">{{ user.resume.filename }}</code></small>
+                                    <small class="text-secondary d-block">Uploaded on: <span class="text-light">{{ user.resume.uploaded_at.strftime('%Y-%m-%d %H:%M:%S') }}</span></small>
+                                </div>
+                                <p class="text-secondary small">Need to update your credentials? Upload a new PDF to replace the existing resume profile.</p>
+                            {% else %}
+                                <div class="p-3 rounded-3 bg-dark border border-danger-subtle mb-3 text-center py-4">
+                                    <i class="bi bi-exclamation-circle text-danger fs-1 mb-2 d-block"></i>
+                                    <span class="text-danger fw-semibold d-block">No Resume Uploaded</span>
+                                    <small class="text-secondary mt-1 d-block">Please upload your resume in PDF format to proceed with custom AI question matching.</small>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Resume Upload Form -->
+                        <form id="resume-upload-form" method="POST" action="{{ url_for('upload_resume') }}" enctype="multipart/form-data">
+                            <div class="file-upload-wrapper mb-3">
+                                <i class="bi bi-cloud-arrow-up text-accent fs-2 mb-2 d-block"></i>
+                                <span class="fw-semibold text-light">Choose PDF File</span>
+                                <p class="text-secondary small mb-0 mt-1">Drag and drop or click here to select. Maximum size: 5MB.</p>
+                                <input type="file" class="file-upload-input" name="resume" accept=".pdf" required onchange="updateSelectedFilename(this)">
+                            </div>
+                            <div id="selected-file-name" class="text-accent small text-center mb-3"></div>
+                            <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-semibold">
+                                <i class="bi bi-upload me-2"></i>{{ 'Replace Resume' if user.resume else 'Upload Resume' }}
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- AI Resume Analysis Feedback Card -->
+                    {% if user.resume %}
+                        <div class="card bg-secondary-subtle border-secondary p-4 rounded-4 mb-4 shadow-sm animate-fade-in">
+                            <h4 class="fw-bold mb-3"><i class="bi bi-cpu text-accent me-2"></i>AI Resume Analysis</h4>
+                            
+                            {% if user.resume.analyzed_at %}
+                                <div class="text-center mb-4">
+                                    <div class="d-inline-flex align-items-center justify-content-center bg-dark border border-secondary rounded-circle p-4 mb-2 shadow" style="width: 100px; height: 100px;">
+                                        <h2 class="fw-bold mb-0 text-accent font-monospace">{{ user.resume.resume_score }}</h2>
+                                    </div>
+                                    <h6 class="text-secondary small">Resume Strength Score</h6>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <span class="text-secondary small fw-semibold d-block mb-1">Suitable Job Roles:</span>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-monospace px-3 py-1.5">{{ user.resume.job_roles }}</span>
+                                </div>
+
+                                <div class="mb-3">
+                                    <span class="text-secondary small fw-semibold d-block mb-1">Detected Skills:</span>
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        {% for skill in user.resume.skills_detected.split(', ') %}
+                                            {% if skill %}
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">{{ skill }}</span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <span class="text-secondary small fw-semibold d-block mb-1">Missing Stack Skills:</span>
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        {% for skill in user.resume.missing_skills.split(', ') %}
+                                            {% if skill %}
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill">{{ skill }}</span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
+                                <hr class="border-secondary my-3">
+
+                                <div class="mb-3">
+                                    <span class="text-secondary small fw-semibold d-block mb-1">Strengths:</span>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for str in strengths_list %}
+                                            <li class="mb-1 text-light">{{ str }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+
+                                <div class="mb-3">
+                                    <span class="text-secondary small fw-semibold d-block mb-1">Weaknesses / Gaps:</span>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for weak in weaknesses_list %}
+                                            <li class="mb-1 text-light">{{ weak }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+
+                                <div class="mb-3">
+                                    <span class="text-secondary small fw-semibold d-block mb-1">Suggestions for Improvement:</span>
+                                    <ul class="small text-secondary ps-3 mb-0">
+                                        {% for sug in suggestions_list %}
+                                            <li class="mb-1 text-light">{{ sug }}</li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+
+                                <form method="POST" action="{{ url_for('candidate_analyze_resume') }}" class="mt-4">
+                                    <button type="submit" class="btn btn-secondary w-100 py-2.5 rounded-pill fw-semibold small">
+                                        <i class="bi bi-arrow-clockwise me-2"></i>Re-analyze Resume
+                                    </button>
+                                </form>
+                            {% else %}
+                                <div class="p-3 bg-dark rounded-3 border border-secondary text-center py-4">
+                                    <i class="bi bi-clipboard2-pulse text-warning fs-1 mb-2 d-block"></i>
+                                    <h6 class="fw-bold">Resume Analysis Pending</h6>
+                                    <p class="text-secondary small mb-3">Your uploaded PDF has not been analyzed yet. Run our rule-based AI scanner to evaluate your skillset.</p>
+                                    <form method="POST" action="{{ url_for('candidate_analyze_resume') }}">
+                                        <button type="submit" class="btn btn-success rounded-pill px-4 py-2.5 fw-semibold">
+                                            <i class="bi bi-magic me-2"></i>Analyze Resume
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Right Column: Recent Mock History -->
+                <div class="col-lg-6">
+                    <div class="card bg-secondary-subtle border-secondary p-4 rounded-4 h-100">
+                        <h4 class="fw-bold mb-4"><i class="bi bi-clock-history text-accent me-2"></i>Performance History</h4>
+                        <div class="d-flex flex-column gap-3">
+                            <div class="p-3 bg-dark rounded-3 border border-secondary transition-card">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0 fw-bold">Python & Flask Developer Mock</h6>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">86% Score</span>
+                                </div>
+                                <p class="text-secondary small mb-0">Great technical response. Work on body language alignment and speed under pressure.</p>
+                            </div>
+                            <div class="p-3 bg-dark rounded-3 border border-secondary transition-card">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0 fw-bold">Behavioral (STAR Method) Session</h6>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">78% Score</span>
+                                </div>
+                                <p class="text-secondary small mb-0">Good storytelling framework. Quantify results in the "Result" step of your answers.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Mobile Navigation Bar -->
+    <nav class="navbar fixed-bottom navbar-dark bg-dark border-top border-secondary d-md-none py-2">
+        <div class="container justify-content-around">
+            <a href="{{ url_for('candidate_dashboard') }}" class="text-accent text-center text-decoration-none">
+                <i class="bi bi-columns-gap fs-4 d-block"></i>
+                <span class="small" style="font-size: 0.75rem;">Dashboard</span>
+            </a>
+            <a href="{{ url_for('candidate_profile') }}" class="text-secondary text-center text-decoration-none">
+                <i class="bi bi-person-bounding-box fs-4 d-block"></i>
+                <span class="small" style="font-size: 0.75rem;">Profile</span>
+            </a>
+            <a href="{{ url_for('logout') }}" class="text-danger text-center text-decoration-none">
+                <i class="bi bi-box-arrow-left fs-4 d-block"></i>
+                <span class="small" style="font-size: 0.75rem;">Log Out</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Bootstrap Bundle with Popper JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function updateSelectedFilename(input) {
+            const display = document.getElementById('selected-file-name');
+            if (input.files && input.files.length > 0) {
+                display.textContent = "Selected: " + input.files[0].name;
+            } else {
+                display.textContent = "";
+            }
+        }
+    </script>
+</body>
+</html>

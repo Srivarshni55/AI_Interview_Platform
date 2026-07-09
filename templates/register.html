@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create a new IntervAI account to begin practicing for your interviews.">
+    <title>Sign Up | IntervAI</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-dark text-light d-flex flex-column min-vh-100">
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary py-3">
+        <div class="container">
+            <a class="navbar-brand fw-extrabold d-flex align-items-center gap-2" href="{{ url_for('index') }}" id="nav-logo">
+                <i class="bi bi-cpu text-accent"></i>
+                <span class="gradient-text">IntervAI</span>
+            </a>
+            <a class="btn btn-outline-light px-4 rounded-pill" href="{{ url_for('index') }}" id="nav-home">Back to Home</a>
+        </div>
+    </nav>
+
+    <!-- Register Card Section -->
+    <main class="container my-auto py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card bg-secondary-subtle border-secondary p-4 p-md-5 rounded-4 shadow-lg animate-fade-in">
+                    <div class="text-center mb-4">
+                        <h2 class="fw-bold gradient-text" id="register-title">Get Started</h2>
+                        <p class="text-secondary">Create an account to access AI mock interviews.</p>
+                    </div>
+
+                    <!-- Flash Messages Container -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show mb-4 rounded-3 border-0 shadow" role="alert">
+                                    <i class="bi {% if category == 'danger' %}bi-exclamation-triangle{% elif category == 'success' %}bi-check-circle{% else %}bi-info-circle{% endif %} me-2"></i>
+                                    {{ message }}
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form id="register-form" method="POST" action="{{ url_for('register') }}">
+                        <div class="mb-3">
+                            <label for="full_name" class="form-label text-light small fw-semibold">Full Name</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-person"></i></span>
+                                <input type="text" class="form-control bg-dark border-secondary text-light" id="full_name" name="full_name" placeholder="John Doe" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="email" class="form-label text-light small fw-semibold">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-envelope"></i></span>
+                                <input type="email" class="form-control bg-dark border-secondary text-light" id="email" name="email" placeholder="name@example.com" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="role" class="form-label text-light small fw-semibold">Register As</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-briefcase"></i></span>
+                                <select class="form-select bg-dark border-secondary text-light" id="role" name="role" required>
+                                    <option value="Candidate" selected>Candidate (Job Seeker)</option>
+                                    <option value="HR">HR Coordinator</option>
+                                    <option value="Admin">System Administrator</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label text-light small fw-semibold">Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-lock"></i></span>
+                                <input type="password" class="form-control bg-dark border-secondary text-light" id="password" name="password" placeholder="••••••••" required>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="confirm_password" class="form-label text-light small fw-semibold">Confirm Password</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-lock-fill"></i></span>
+                                <input type="password" class="form-control bg-dark border-secondary text-light" id="confirm_password" name="confirm_password" placeholder="••••••••" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-accent w-100 py-3 rounded-pill fw-semibold mb-3" id="btn-register-submit">
+                            Sign Up
+                        </button>
+                    </form>
+                    <div class="text-center">
+                        <span class="text-secondary small">Already have an account? <a href="{{ url_for('login') }}" class="text-accent text-decoration-none fw-semibold">Log In</a></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-top border-secondary py-4 mt-auto">
+        <div class="container text-center text-secondary">
+            <p class="mb-0">&copy; 2026 IntervAI. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap Bundle with Popper JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
